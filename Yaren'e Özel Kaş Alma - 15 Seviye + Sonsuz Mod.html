@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yaren'e Özel Kaş Alma - ASMR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            font-family: 'Quicksand', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #fdf4f5 0%, #f5e6e8 50%, #f9efe6 100%);
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        .spa-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 12px 32px rgba(183, 132, 139, 0.16);
+        }
+        .spa-btn {
+            background: linear-gradient(135deg, #d89ca4 0%, #c57f89 100%);
+            color: white;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 12px rgba(197, 127, 137, 0.35);
+        }
+        .spa-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(197, 127, 137, 0.45);
+        }
+        .spa-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+        .tool-btn {
+            background: rgba(255, 255, 255, 0.92);
+            color: #7d5a5f;
+            border: 1px solid #ead8da;
+            transition: all 0.2s ease;
+        }
+        .tool-btn:hover {
+            background: #fdf6f7;
+        }
+        .tool-btn.active {
+            background: #f8e5e7;
+            border-color: #d89ca4;
+            color: #a65d67;
+        }
+        .game-canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            cursor: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1.5rem;
+            box-shadow: inset 0 0 40px rgba(166, 118, 108, 0.15), 0 15px 35px rgba(140, 95, 90, 0.18);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-5px, 3px); }
+            40% { transform: translate(5px, -3px); }
+            60% { transform: translate(-4px, -2px); }
+            80% { transform: translate(4px, 2px); }
+        }
+        .shake-anim {
+            animation: shake 0.28s ease-in-out;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-35px) scale(1.1); }
+        }
+        .floating-feedback {
+            position: absolute;
+            pointer-events: none;
+            font-weight: 700;
+            animation: floatUp 0.7s ease-out forwards;
+            z-index: 30;
+        }
+        /* Custom scrollbar for level grid */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(240, 223, 225, 0.4);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(197, 127, 137, 0.5);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- Top Navigation & Stats Bar -->
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 spa-card rounded-2xl px-3 sm:px-5 py-2.5 z-20">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-200 to-rose-300 flex items-center justify-center text-rose-800 font-bold shadow-sm">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 4L9 14"></path>
+                    <path d="M15 4L5 14"></path>
+                    <path d="M9 14c-2 2-3 5-5 6 1-2 4-3 6-5"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-base font-bold text-[#6e4a4f] leading-tight">Yaren'e Özel Kaş Alma</h1>
+                <p id="levelTitleDisplay" class="text-[11px] sm:text-xs text-[#9c787d] font-medium">Seviye 1: Başlangıç</p>
+            </div>
+        </div>
+
+        <!-- Progress & Accuracy -->
+        <div class="flex items-center gap-3 sm:gap-5 flex-1 justify-end sm:justify-center max-w-md mx-1">
+            <div class="flex-1 max-w-[130px] sm:max-w-[150px]">
+                <div class="flex justify-between text-[11px] font-bold text-[#7d5a5f] mb-1">
+                    <span>Kalan</span>
+                    <span id="hairCountDisplay">0/0</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#f0dfe1] rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-[#df9fa7] to-[#c57f89] rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="text-center min-w-[54px]">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-[#9c787d]">Doğruluk</div>
+                <div id="accuracyDisplay" class="text-sm sm:text-base font-bold text-[#6e4a4f]">100%</div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-1.5">
+            <button id="openLevelsBtn" class="tool-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="Seviyeleri Aç">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                <span class="hidden sm:inline">Seviyeler</span>
+            </button>
+            <button id="guideToggleBtn" class="tool-btn active px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="Rehber Çizgiyi Aç/Kapat">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="hidden sm:inline">Rehber</span>
+            </button>
+            <button id="soundToggleBtn" class="tool-btn active px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="Sesi Aç/Kapat">
+                <svg id="soundIconOn" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="soundIconOff" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <button id="restartBtn" class="tool-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1" title="Bölümü Yeniden Başlat">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Canvas Area -->
+    <main id="canvasContainer" class="relative w-full max-w-4xl flex-1 my-2 sm:my-3 min-h-0 flex items-center justify-center">
+        <div id="gameWrapper" class="game-canvas-wrapper">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+
+        <!-- Subtle bottom hint -->
+        <div id="hintBadge" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-md text-[#7d5a5f] text-xs font-semibold px-4 py-1.5 rounded-full shadow-sm pointer-events-none transition-opacity duration-500">
+            İstenmeyen kılın üzerine basılı tutup dışarı doğru çekin
+        </div>
+
+        <!-- Start Screen Overlay (Always visible on load) -->
+        <div id="startOverlay" class="absolute inset-0 spa-card rounded-3xl flex flex-col items-center justify-center p-6 text-center z-40">
+            <div class="w-20 h-20 rounded-full bg-gradient-to-br from-[#f8e1e4] to-[#ecc5ca] flex items-center justify-center mb-4 shadow-md">
+                <svg class="w-10 h-10 text-[#9c5a63]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 4L8 16"></path>
+                    <path d="M16 4L4 16"></path>
+                    <path d="M8 16c-2 2-3 4-4 5 1-1 3-2 5-4"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#6e4a4f] mb-2">Yaren'e Özel Kaş Alma</h2>
+            <p class="text-sm sm:text-base text-[#8f6d72] max-w-md mb-6 leading-relaxed">
+                Sana özel hazırlanmış, sadece kaş alma üzerine kurulu rahatlatıcı ASMR stüdyosu. Dağınık, ince ve batık kılları dışarı doğru çekerek temizle. <span class="font-bold text-[#b86772]">Ana kaş hattına</span> dikkat et!
+            </p>
+            <div class="flex flex-wrap justify-center gap-2 mb-6">
+                <span class="px-3 py-1 rounded-full bg-rose-50 text-[#9c5a63] text-xs font-bold border border-rose-100">15 Farklı Seviye</span>
+                <span class="px-3 py-1 rounded-full bg-rose-50 text-[#9c5a63] text-xs font-bold border border-rose-100">Sonsuz Mod</span>
+                <span class="px-3 py-1 rounded-full bg-rose-50 text-[#9c5a63] text-xs font-bold border border-rose-100">ASMR Sesler</span>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="startBtn" class="spa-btn px-10 py-3.5 rounded-2xl text-base sm:text-lg font-bold tracking-wide">
+                    Oyna
+                </button>
+                <button id="startLevelsBtn" class="tool-btn px-7 py-3.5 rounded-2xl text-base sm:text-lg font-bold">
+                    Seviye Seç
+                </button>
+            </div>
+        </div>
+
+        <!-- Level Selector Modal -->
+        <div id="levelsOverlay" class="hidden absolute inset-0 spa-card rounded-3xl flex flex-col p-5 sm:p-6 z-50">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-[#6e4a4f]">Seviye Seç</h2>
+                    <p class="text-xs text-[#9c787d]">İstediğin seviyeyi hemen oynayabilir veya tekrar edebilirsin Yaren</p>
+                </div>
+                <button id="closeLevelsBtn" class="tool-btn w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg">
+                    ×
+                </button>
+            </div>
+            <div id="levelsGrid" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pr-1">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Level Complete Modal -->
+        <div id="completeOverlay" class="hidden absolute inset-0 spa-card rounded-3xl flex flex-col items-center justify-center p-6 text-center z-40">
+            <div id="starsContainer" class="flex items-center gap-2 mb-3">
+                <!-- Stars injected via JS -->
+            </div>
+            <h2 id="completeTitle" class="text-2xl sm:text-3xl font-bold text-[#6e4a4f] mb-1">Harika İş Çıkardın Yaren!</h2>
+            <p id="completeSubtitle" class="text-sm text-[#8f6d72] max-w-sm mb-5">Kaş hattı tertemiz ve tam istediğin gibi kusursuz görünüyor.</p>
+            
+            <div class="grid grid-cols-2 gap-3 w-full max-w-xs mb-6">
+                <div class="bg-white/80 rounded-2xl p-3 border border-rose-100">
+                    <div class="text-[11px] font-bold text-[#9c787d] uppercase">Doğruluk</div>
+                    <div id="finalAccuracy" class="text-xl font-bold text-[#6e4a4f]">100%</div>
+                </div>
+                <div class="bg-white/80 rounded-2xl p-3 border border-rose-100">
+                    <div class="text-[11px] font-bold text-[#9c787d] uppercase">Hata Sayısı</div>
+                    <div id="finalMistakes" class="text-xl font-bold text-[#c96a75]">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="retryLevelBtn" class="tool-btn px-6 py-3 rounded-xl font-bold text-sm">
+                    Tekrar Oyna
+                </button>
+                <button id="nextLevelBtn" class="spa-btn px-8 py-3 rounded-xl font-bold text-sm">
+                    Sonraki Seviye
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Quick Status Bar -->
+    <footer class="w-full max-w-4xl flex items-center justify-between gap-2 px-3 py-1.5 z-20 spa-card rounded-2xl text-xs text-[#7d5a5f] font-semibold">
+        <span id="levelDescDisplay">Hafif dağınık doğal kaş</span>
+        <span id="endlessBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">∞ Sonsuz Mod</span>
+    </footer>
+
+    <script>
+        /**
+         * Web Audio API Synthesizer for ASMR Pluck & UI Sounds
+         */
+        class PluckAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playClick() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, t);
+                osc.frequency.exponentialRampToValueAtTime(360, t + 0.035);
+                gain.gain.setValueAtTime(0.06, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.045);
+            }
+            playGrab() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(190, t);
+                osc.frequency.exponentialRampToValueAtTime(290, t + 0.04);
+                gain.gain.setValueAtTime(0.06, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.055);
+            }
+            playPluck(isMistake = false, type = 'stray') {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+
+                if (isMistake) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(145, t);
+                    osc.frequency.exponentialRampToValueAtTime(52, t + 0.17);
+                    gain.gain.setValueAtTime(0.22, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.2);
+                    return;
+                }
+
+                const pitchVariation = 0.85 + Math.random() * 0.35;
+                const baseFreq = type === 'ingrown' ? 490 : type === 'peach' ? 840 : 680;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq * pitchVariation, t);
+                osc.frequency.exponentialRampToValueAtTime(140 * pitchVariation, t + 0.075);
+                gain.gain.setValueAtTime(type === 'peach' ? 0.15 : 0.22, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.09);
+
+                // Crisp noise burst ("fıt!" air release)
+                const bufferSize = this.ctx.sampleRate * 0.04;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+                }
+                const whiteNoise = this.ctx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 2400 * pitchVariation;
+                filter.Q.value = 1.4;
+                const nGain = this.ctx.createGain();
+                nGain.gain.setValueAtTime(0.14, t);
+                nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+
+                whiteNoise.connect(filter);
+                filter.connect(nGain);
+                nGain.connect(this.ctx.destination);
+                whiteNoise.start(t);
+            }
+            playWin() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                const t = this.ctx.currentTime;
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, t + i * 0.09);
+                    gain.gain.setValueAtTime(0.001, t + i * 0.09);
+                    gain.gain.linearRampToValueAtTime(0.13, t + i * 0.09 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.45);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t + i * 0.09);
+                    osc.stop(t + i * 0.09 + 0.46);
+                });
+            }
+        }
+
+        const audio = new PluckAudio();
+
+        /**
+         * 15 Carefully Designed Levels + Sweet Personalized Messages
+         */
+        const SWEET_MESSAGES = [
+            "Harika iş çıkardın Yaren! Kaşlar jilet gibi oldu ✨",
+            "Bunun adı sanat! Ellerine sağlık Yaren 💖",
+            "Tertemiz ve kusursuz, tam istediğin gibi!",
+            "Bu işi gerçekten çok iyi yapıyorsun Yaren 🌸",
+            "Stüdyonun en başarılı uzmanı sensin!"
+        ];
+
+        const LEVELS = [
+            { id: 1, name: 'Başlangıç', desc: 'Hafif dağınık doğal kaş', arch: 0.16, thick: 0.15, width: 0.66, mainCount: 150, stray: 12, unibrow: 0, ingrown: 0, peach: 0, topBias: 0.25, tailExtra: 0, skin: '#f2d3c2' },
+            { id: 2, name: 'Kaş Ortası Temizliği', desc: 'İki kaş arası ince tüyler', arch: 0.17, thick: 0.14, width: 0.64, mainCount: 145, stray: 8, unibrow: 12, ingrown: 0, peach: 0, topBias: 0.3, tailExtra: 0, skin: '#f0cfc0' },
+            { id: 3, name: 'İnce Kavis', desc: 'Alt kısımdaki fazla kıllar', arch: 0.24, thick: 0.115, width: 0.68, mainCount: 135, stray: 18, unibrow: 0, ingrown: 0, peach: 0, topBias: 0.15, tailExtra: 0, skin: '#eed0bc' },
+            { id: 4, name: 'Üst Çizgi Düzenleme', desc: 'Üst hatta taşan dağınık tüyler', arch: 0.18, thick: 0.14, width: 0.65, mainCount: 145, stray: 16, unibrow: 0, ingrown: 0, peach: 0, topBias: 0.85, tailExtra: 0, skin: '#f4d6c6' },
+            { id: 5, name: 'Kalın & Gür Kaşlar', desc: 'Yoğun ve gür kaş etrafı temizliği', arch: 0.15, thick: 0.185, width: 0.68, mainCount: 185, stray: 22, unibrow: 4, ingrown: 0, peach: 0, topBias: 0.4, tailExtra: 0, skin: '#ecc8b3' },
+            { id: 6, name: 'Tek Kaş Birleşimi', desc: 'Yoğun orta kısım temizliği', arch: 0.17, thick: 0.15, width: 0.62, mainCount: 150, stray: 12, unibrow: 22, ingrown: 1, peach: 0, topBias: 0.35, tailExtra: 0, skin: '#ebcab6' },
+            { id: 7, name: 'Batık Kıl Krizi', desc: 'Koyu ve kıvrık batık kıllar (biraz daha güçlü çek)', arch: 0.19, thick: 0.14, width: 0.66, mainCount: 145, stray: 10, unibrow: 0, ingrown: 9, peach: 0, topBias: 0.35, tailExtra: 0, skin: '#f1d1be' },
+            { id: 8, name: 'Asimetrik Düzeltme', desc: 'Farklı yönlere uzanan kılları toparla', arch: 0.22, thick: 0.125, width: 0.67, mainCount: 140, stray: 20, unibrow: 4, ingrown: 2, peach: 0, topBias: 0.55, tailExtra: 5, skin: '#f3d4c3' },
+            { id: 9, name: 'Şakaklara Taşanlar', desc: 'Kaş kuyruğunun dışına taşan tüyler', arch: 0.20, thick: 0.135, width: 0.60, mainCount: 140, stray: 14, unibrow: 0, ingrown: 2, peach: 0, topBias: 0.35, tailExtra: 14, skin: '#eed1bf' },
+            { id: 10, name: 'İnce & Ayva Tüyleri', desc: 'Çok küçük, açık renkli ince tüyler', arch: 0.18, thick: 0.14, width: 0.66, mainCount: 145, stray: 8, unibrow: 4, ingrown: 0, peach: 18, topBias: 0.45, tailExtra: 4, skin: '#f5dacb' },
+            { id: 11, name: 'Hollywood Kavisi', desc: 'Keskin ve zarif şekillendirme', arch: 0.29, thick: 0.105, width: 0.70, mainCount: 135, stray: 22, unibrow: 2, ingrown: 2, peach: 6, topBias: 0.35, tailExtra: 4, skin: '#f2d3c2' },
+            { id: 12, name: 'Ekstra Gür Doğa Harikası', desc: 'Bol bol koparılacak dağınık kıl', arch: 0.16, thick: 0.175, width: 0.66, mainCount: 190, stray: 26, unibrow: 12, ingrown: 3, peach: 4, topBias: 0.45, tailExtra: 6, skin: '#e8c4ae' },
+            { id: 13, name: 'Çift Batık & Yoğun Orta', desc: 'Hem tek kaş hem bolca batık kıl', arch: 0.20, thick: 0.14, width: 0.63, mainCount: 155, stray: 12, unibrow: 18, ingrown: 10, peach: 0, topBias: 0.4, tailExtra: 4, skin: '#f0cebc' },
+            { id: 14, name: 'Mükemmeliyetçi Sınavı', desc: 'Hassas rehber çizgisiyle yüksek doğruluk', arch: 0.25, thick: 0.115, width: 0.68, mainCount: 160, stray: 18, unibrow: 6, ingrown: 4, peach: 10, topBias: 0.5, tailExtra: 6, skin: '#f3d5c5' },
+            { id: 15, name: 'Usta Kaş Uzmanı Finali', desc: 'Büyük final! Her tür kıl bir arada', arch: 0.23, thick: 0.135, width: 0.67, mainCount: 175, stray: 22, unibrow: 14, ingrown: 8, peach: 10, topBias: 0.45, tailExtra: 8, skin: '#f2d2c0' }
+        ];
+
+        function generateEndlessLevel(roundNumber) {
+            const skins = ['#f2d3c2', '#eed0bc', '#ecc8b3', '#f4d6c6', '#ebcab6', '#f5dacb'];
+            return {
+                id: 15 + roundNumber,
+                isEndless: true,
+                name: `Sonsuz Mod #${roundNumber}`,
+                desc: 'Rastgele oluşturulmuş özel kaş',
+                arch: 0.14 + Math.random() * 0.15,
+                thick: 0.11 + Math.random() * 0.07,
+                width: 0.60 + Math.random() * 0.10,
+                mainCount: 140 + Math.floor(Math.random() * 45),
+                stray: 14 + Math.floor(Math.random() * 14),
+                unibrow: Math.random() < 0.6 ? 6 + Math.floor(Math.random() * 12) : 0,
+                ingrown: Math.random() < 0.7 ? 2 + Math.floor(Math.random() * 7) : 0,
+                peach: Math.random() < 0.6 ? 5 + Math.floor(Math.random() * 12) : 0,
+                topBias: 0.2 + Math.random() * 0.6,
+                tailExtra: Math.random() < 0.5 ? 4 + Math.floor(Math.random() * 8) : 0,
+                skin: skins[Math.floor(Math.random() * skins.length)]
+            };
+        }
+
+        /**
+         * Core Game State Machine
+         * gameState: 'menu' | 'playing' | 'completed'
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameWrapper = document.getElementById('gameWrapper');
+
+        let width = 800;
+        let height = 450;
+        let dpr = 1;
+
+        let gameState = 'menu'; // CRITICAL FIX: Never 'completed' on startup
+        let currentLevelIdx = 0; // 0..14 for standard levels
+        let endlessRound = 0; // >0 when in Endless Mode
+        let activeLevel = LEVELS[0];
+        let showGuide = true;
+
+        let hairs = [];
+        let fallingHairs = [];
+        let rednessMarks = [];
+        let skinPores = [];
+
+        let totalStray = 0;
+        let unwantedHairsRemaining = 0;
+        let pluckedStray = 0;
+        let mistakes = 0;
+
+        // Track best stars per level in memory
+        const levelStars = {};
+
+        // Pointer & Tweezer state
+        let pointer = { x: 400, y: 225, down: false, visible: false };
+        let grabbedHair = null;
+
+        function getBrowCenter(t, lvl) {
+            const startX = width * (0.5 - lvl.width / 2);
+            const x = startX + t * (width * lvl.width);
+            const archCurve = Math.sin(Math.pow(t, 0.85) * Math.PI);
+            const y = height * 0.56 - archCurve * (height * lvl.arch);
+            return { x, y };
+        }
+
+        function getBrowHalfThickness(t, lvl) {
+            const base = height * lvl.thick * 0.5;
+            const taper = t < 0.6 ? 1.0 - t * 0.2 : Math.max(0.18, 0.88 - (t - 0.6) * 1.75);
+            return base * taper;
+        }
+
+        function generatePores() {
+            skinPores = [];
+            const count = Math.floor((width * height) / 1400);
+            for (let i = 0; i < count; i++) {
+                skinPores.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 0.6 + Math.random() * 1.2,
+                    alpha: 0.03 + Math.random() * 0.05
+                });
+            }
+        }
+
+        function buildLevel(lvl, startImmediately = false) {
+            activeLevel = lvl;
+            hairs = [];
+            fallingHairs = [];
+            rednessMarks = [];
+            grabbedHair = null;
+            mistakes = 0;
+            pluckedStray = 0;
+
+            generatePores();
+
+            // 1. Main eyebrow hairs (KEEP)
+            for (let i = 0; i < lvl.mainCount; i++) {
+                const t = Math.random();
+                const center = getBrowCenter(t, lvl);
+                const halfT = getBrowHalfThickness(t, lvl);
+                const offsetY = (Math.random() * 2 - 1) * halfT * 0.9;
+                const x = center.x + (Math.random() - 0.5) * 6;
+                const y = center.y + offsetY;
+                const baseAngle = -Math.PI * 0.35 + t * (Math.PI * 0.42);
+                const angle = baseAngle + (Math.random() - 0.5) * 0.22;
+                const len = (18 + Math.random() * 16) * (t > 0.7 ? 0.8 : 1);
+                const colorTone = Math.floor(40 + Math.random() * 35);
+
+                hairs.push({
+                    id: Math.random().toString(36).slice(2),
+                    type: 'main',
+                    rootX: x,
+                    rootY: y,
+                    angle,
+                    length: len,
+                    thickness: 1.8 + Math.random() * 1.1,
+                    color: `rgb(${colorTone + 18}, ${colorTone + 4}, ${colorTone - 6})`,
+                    curve: (Math.random() - 0.5) * 8,
+                    plucked: false,
+                    tensionX: 0,
+                    tensionY: 0,
+                    pullThreshold: 44
+                });
+            }
+
+            // Helper to add unwanted hair
+            let createdStrays = 0;
+            const addUnwanted = (x, y, type = 'stray') => {
+                const angle = (Math.random() - 0.5) * Math.PI * 1.6;
+                let len, thickness, color, curve, pullThreshold;
+
+                if (type === 'ingrown') {
+                    len = 14 + Math.random() * 6;
+                    thickness = 2.5;
+                    color = '#3b241d';
+                    curve = 14 + Math.random() * 8;
+                    pullThreshold = 52; // Harder pull for ingrown
+                } else if (type === 'peach') {
+                    len = 10 + Math.random() * 8;
+                    thickness = 1.15;
+                    color = 'rgba(135, 98, 78, 0.78)';
+                    curve = (Math.random() - 0.5) * 6;
+                    pullThreshold = 26; // Soft gentle pull
+                } else {
+                    len = 16 + Math.random() * 14;
+                    thickness = 1.7 + Math.random() * 1.1;
+                    const tone = Math.floor(38 + Math.random() * 40);
+                    color = `rgb(${tone + 15}, ${tone + 2}, ${tone - 5})`;
+                    curve = (Math.random() - 0.5) * 10;
+                    pullThreshold = 34;
+                }
+
+                hairs.push({
+                    id: Math.random().toString(36).slice(2),
+                    type,
+                    rootX: x,
+                    rootY: y,
+                    angle,
+                    length: len,
+                    thickness,
+                    color,
+                    curve,
+                    plucked: false,
+                    tensionX: 0,
+                    tensionY: 0,
+                    pullThreshold
+                });
+                createdStrays++;
+            };
+
+            // 2. Stray hairs (above/below based on topBias)
+            for (let i = 0; i < lvl.stray; i++) {
+                const t = 0.02 + Math.random() * 0.96;
+                const center = getBrowCenter(t, lvl);
+                const halfT = getBrowHalfThickness(t, lvl);
+                const side = Math.random() < lvl.topBias ? -1 : 1;
+                const dist = halfT + 14 + Math.random() * (height * 0.14);
+                const x = Math.max(28, Math.min(width - 28, center.x + (Math.random() - 0.5) * 18));
+                const y = Math.max(38, Math.min(height - 38, center.y + side * dist));
+                addUnwanted(x, y, 'stray');
+            }
+
+            // 3. Unibrow / nose-bridge hairs
+            if (lvl.unibrow > 0) {
+                const innerCenter = getBrowCenter(0, lvl);
+                for (let i = 0; i < lvl.unibrow; i++) {
+                    const x = innerCenter.x - 14 - Math.random() * (width * 0.12);
+                    const y = innerCenter.y + (Math.random() - 0.5) * (height * 0.22);
+                    addUnwanted(Math.max(22, x), Math.max(35, Math.min(height - 35, y)), 'stray');
+                }
+            }
+
+            // 4. Tail / temple spillover hairs
+            if (lvl.tailExtra > 0) {
+                const outerCenter = getBrowCenter(1, lvl);
+                for (let i = 0; i < lvl.tailExtra; i++) {
+                    const x = outerCenter.x + 12 + Math.random() * (width * 0.12);
+                    const y = outerCenter.y + (Math.random() - 0.5) * (height * 0.24);
+                    addUnwanted(Math.min(width - 22, x), Math.max(35, Math.min(height - 35, y)), 'stray');
+                }
+            }
+
+            // 5. Ingrown hairs
+            for (let i = 0; i < lvl.ingrown; i++) {
+                const t = 0.08 + Math.random() * 0.84;
+                const center = getBrowCenter(t, lvl);
+                const halfT = getBrowHalfThickness(t, lvl);
+                const side = Math.random() < 0.65 ? 1 : -1;
+                const dist = halfT + 20 + Math.random() * (height * 0.13);
+                const x = Math.max(35, Math.min(width - 35, center.x));
+                const y = Math.max(42, Math.min(height - 42, center.y + side * dist));
+                addUnwanted(x, y, 'ingrown');
+            }
+
+            // 6. Peach fuzz (ayva tüyleri)
+            for (let i = 0; i < lvl.peach; i++) {
+                const t = Math.random();
+                const center = getBrowCenter(t, lvl);
+                const halfT = getBrowHalfThickness(t, lvl);
+                const side = Math.random() < 0.5 ? -1 : 1;
+                const dist = halfT + 14 + Math.random() * (height * 0.17);
+                const x = Math.max(25, Math.min(width - 25, center.x + (Math.random() - 0.5) * 24));
+                const y = Math.max(30, Math.min(height - 30, center.y + side * dist));
+                addUnwanted(x, y, 'peach');
+            }
+
+            totalStray = createdStrays;
+            unwantedHairsRemaining = createdStrays;
+
+            // Hide completion overlay on level build
+            document.getElementById('completeOverlay').classList.add('hidden');
+            if (startImmediately) {
+                gameState = 'playing';
+                document.getElementById('startOverlay').classList.add('hidden');
+                document.getElementById('levelsOverlay').classList.add('hidden');
+            }
+
+            updateUI();
+        }
+
+        function updateUI() {
+            const label = activeLevel.isEndless
+                ? activeLevel.name
+                : `Seviye ${activeLevel.id}: ${activeLevel.name}`;
+            document.getElementById('levelTitleDisplay').textContent = label;
+            document.getElementById('levelDescDisplay').textContent = activeLevel.desc;
+            document.getElementById('endlessBadge').classList.toggle('hidden', !activeLevel.isEndless);
+
+            document.getElementById('hairCountDisplay').textContent = `${unwantedHairsRemaining}/${totalStray}`;
+            const pct = totalStray > 0 ? Math.round((pluckedStray / totalStray) * 100) : 0;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+
+            const totalAttempts = pluckedStray + mistakes;
+            const acc = totalAttempts === 0 ? 100 : Math.max(0, Math.round((pluckedStray / totalAttempts) * 100));
+            document.getElementById('accuracyDisplay').textContent = `${acc}%`;
+        }
+
+        function renderLevelsGrid() {
+            const grid = document.getElementById('levelsGrid');
+            grid.innerHTML = '';
+
+            LEVELS.forEach((lvl, idx) => {
+                const stars = levelStars[lvl.id] || 0;
+                const isActive = !activeLevel.isEndless && currentLevelIdx === idx;
+                const btn = document.createElement('button');
+                btn.className = `p-3 rounded-2xl text-left border transition-all ${
+                    isActive
+                        ? 'bg-[#f8e5e7] border-[#c57f89] shadow-sm'
+                        : 'bg-white/80 border-rose-100 hover:bg-rose-50'
+                }`;
+                let starHtml = '';
+                for (let s = 0; s < 3; s++) {
+                    starHtml += `<span class="${s < stars ? 'text-amber-400' : 'text-rose-200'} text-xs">★</span>`;
+                }
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-[#a65d67]">Seviye ${lvl.id}</span>
+                        <span>${starHtml}</span>
+                    </div>
+                    <div class="text-xs font-bold text-[#6e4a4f] leading-snug">${lvl.name}</div>
+                `;
+                btn.onclick = () => {
+                    audio.playClick();
+                    endlessRound = 0;
+                    currentLevelIdx = idx;
+                    buildLevel(LEVELS[idx], true);
+                };
+                grid.appendChild(btn);
+            });
+
+            // Endless Mode Card
+            const endlessBtn = document.createElement('button');
+            endlessBtn.className = `p-3 rounded-2xl text-left border transition-all ${
+                activeLevel.isEndless
+                    ? 'bg-amber-100 border-amber-400 shadow-sm'
+                    : 'bg-gradient-to-br from-amber-50 to-rose-50 border-amber-200 hover:brightness-95'
+            }`;
+            endlessBtn.innerHTML = `
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-bold text-amber-700">∞ Sonsuz</span>
+                    <span class="text-xs">✨</span>
+                </div>
+                <div class="text-xs font-bold text-[#6e4a4f] leading-snug">Sonsuz Mod (Rastgele)</div>
+            `;
+            endlessBtn.onclick = () => {
+                audio.playClick();
+                endlessRound = 1;
+                buildLevel(generateEndlessLevel(endlessRound), true);
+            };
+            grid.appendChild(endlessBtn);
+        }
+
+        function showFloatingText(x, y, text, color) {
+            const el = document.createElement('div');
+            el.className = 'floating-feedback text-xs sm:text-sm';
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.color = color;
+            el.textContent = text;
+            gameWrapper.appendChild(el);
+            setTimeout(() => el.remove(), 700);
+        }
+
+        function triggerShake() {
+            gameWrapper.classList.remove('shake-anim');
+            void gameWrapper.offsetWidth;
+            gameWrapper.classList.add('shake-anim');
+        }
+
+        /**
+         * STRICT Win Check — ONLY triggers when actively playing,
+         * at least one hair has been plucked, and remaining count is exactly 0.
+         */
+        function checkWin() {
+            if (gameState !== 'playing') return;
+            if (totalStray <= 0 || pluckedStray <= 0) return;
+            if (unwantedHairsRemaining !== 0) return;
+
+            gameState = 'completed';
+            audio.playWin();
+
+            const totalAttempts = pluckedStray + mistakes;
+            const acc = totalAttempts === 0 ? 100 : Math.max(0, Math.round((pluckedStray / totalAttempts) * 100));
+            const stars = acc >= 92 ? 3 : acc >= 75 ? 2 : 1;
+
+            if (!activeLevel.isEndless) {
+                levelStars[activeLevel.id] = Math.max(levelStars[activeLevel.id] || 0, stars);
+            }
+
+            const starsContainer = document.getElementById('starsContainer');
+            starsContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const filled = i < stars;
+                starsContainer.innerHTML += `
+                    <svg class="w-10 h-10 ${filled ? 'text-amber-400 scale-110' : 'text-rose-200'}" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>`;
+            }
+
+            const msg = SWEET_MESSAGES[Math.floor(Math.random() * SWEET_MESSAGES.length)];
+            document.getElementById('completeSubtitle').textContent = msg;
+            document.getElementById('finalAccuracy').textContent = `${acc}%`;
+            document.getElementById('finalMistakes').textContent = mistakes;
+
+            const nextBtn = document.getElementById('nextLevelBtn');
+            if (activeLevel.isEndless) {
+                nextBtn.textContent = 'Yeni Kaş Getir (∞)';
+            } else if (currentLevelIdx < LEVELS.length - 1) {
+                nextBtn.textContent = 'Sonraki Seviye';
+            } else {
+                nextBtn.textContent = 'Sonsuz Moda Geç (∞)';
+            }
+
+            setTimeout(() => {
+                if (gameState === 'completed') {
+                    document.getElementById('completeOverlay').classList.remove('hidden');
+                }
+            }, 420);
+        }
+
+        function findHairAt(px, py) {
+            let best = null;
+            let bestDist = 26;
+
+            for (const h of hairs) {
+                if (h.plucked) continue;
+                const tipX = h.rootX + Math.cos(h.angle) * h.length;
+                const tipY = h.rootY + Math.sin(h.angle) * h.length;
+                const midX = (h.rootX + tipX) * 0.5;
+                const midY = (h.rootY + tipY) * 0.5;
+
+                const d = Math.min(
+                    Math.hypot(px - h.rootX, py - h.rootY),
+                    Math.hypot(px - midX, py - midY),
+                    Math.hypot(px - tipX, py - tipY)
+                );
+                const priorityBonus = h.type === 'main' ? 5 : 0;
+                if (d + priorityBonus < bestDist) {
+                    bestDist = d + priorityBonus;
+                    best = h;
+                }
+            }
+            return best;
+        }
+
+        function resizeCanvas() {
+            const rect = gameWrapper.getBoundingClientRect();
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = Math.max(300, rect.width);
+            height = Math.max(240, rect.height);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Rebuild hair coordinates for new size WITHOUT triggering win or changing gameState
+            const keepPlaying = gameState === 'playing';
+            buildLevel(activeLevel, keepPlaying);
+        }
+
+        /**
+         * Rendering
+         */
+        function drawSkinBackground() {
+            const lvl = activeLevel;
+            const grad = ctx.createRadialGradient(width * 0.5, height * 0.45, width * 0.08, width * 0.5, height * 0.5, width * 0.72);
+            grad.addColorStop(0, '#f8dfd0');
+            grad.addColorStop(0.55, lvl.skin);
+            grad.addColorStop(1, '#d9b19c');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Soft brow-bone highlight
+            const highlight = ctx.createRadialGradient(width * 0.52, height * 0.65, 10, width * 0.52, height * 0.65, width * 0.42);
+            highlight.addColorStop(0, 'rgba(255, 245, 238, 0.35)');
+            highlight.addColorStop(1, 'rgba(255, 245, 238, 0)');
+            ctx.fillStyle = highlight;
+            ctx.fillRect(0, 0, width, height);
+
+            // Eyelid depth shadow
+            const lidGrad = ctx.createLinearGradient(0, height * 0.76, 0, height);
+            lidGrad.addColorStop(0, 'rgba(180, 125, 105, 0)');
+            lidGrad.addColorStop(1, 'rgba(165, 110, 92, 0.25)');
+            ctx.fillStyle = lidGrad;
+            ctx.fillRect(0, height * 0.76, width, height * 0.24);
+
+            // Subtle skin pores
+            for (const p of skinPores) {
+                ctx.fillStyle = `rgba(145, 95, 78, ${p.alpha})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Natural shadow under main brow
+            ctx.save();
+            ctx.beginPath();
+            for (let i = 0; i <= 30; i++) {
+                const t = i / 30;
+                const c = getBrowCenter(t, lvl);
+                const ht = getBrowHalfThickness(t, lvl);
+                if (i === 0) ctx.moveTo(c.x, c.y - ht);
+                else ctx.lineTo(c.x, c.y - ht);
+            }
+            for (let i = 30; i >= 0; i--) {
+                const t = i / 30;
+                const c = getBrowCenter(t, lvl);
+                const ht = getBrowHalfThickness(t, lvl);
+                ctx.lineTo(c.x, c.y + ht);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(120, 82, 68, 0.14)';
+            ctx.filter = 'blur(8px)';
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawGuideContour() {
+            if (!showGuide) return;
+            const lvl = activeLevel;
+            ctx.save();
+            ctx.beginPath();
+            for (let i = 0; i <= 32; i++) {
+                const t = i / 32;
+                const c = getBrowCenter(t, lvl);
+                const ht = getBrowHalfThickness(t, lvl) + 5;
+                if (i === 0) ctx.moveTo(c.x, c.y - ht);
+                else ctx.lineTo(c.x, c.y - ht);
+            }
+            for (let i = 32; i >= 0; i--) {
+                const t = i / 32;
+                const c = getBrowCenter(t, lvl);
+                const ht = getBrowHalfThickness(t, lvl) + 5;
+                ctx.lineTo(c.x, c.y + ht);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 6]);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawRednessMarks() {
+            for (let i = rednessMarks.length - 1; i >= 0; i--) {
+                const m = rednessMarks[i];
+                m.alpha -= 0.008;
+                if (m.alpha <= 0) {
+                    rednessMarks.splice(i, 1);
+                    continue;
+                }
+                const g = ctx.createRadialGradient(m.x, m.y, 1, m.x, m.y, m.r);
+                g.addColorStop(0, `rgba(218, 92, 92, ${m.alpha})`);
+                g.addColorStop(1, 'rgba(218, 92, 92, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawHairs() {
+            for (const h of hairs) {
+                if (h.plucked) continue;
+
+                const isGrabbed = grabbedHair && grabbedHair.id === h.id;
+                const tx = isGrabbed ? h.tensionX : 0;
+                const ty = isGrabbed ? h.tensionY : 0;
+
+                if (isGrabbed && (Math.abs(tx) > 1 || Math.abs(ty) > 1)) {
+                    const bulgeG = ctx.createRadialGradient(h.rootX + tx * 0.12, h.rootY + ty * 0.12, 1, h.rootX, h.rootY, 16);
+                    bulgeG.addColorStop(0, 'rgba(225, 115, 110, 0.36)');
+                    bulgeG.addColorStop(1, 'rgba(225, 115, 110, 0)');
+                    ctx.fillStyle = bulgeG;
+                    ctx.beginPath();
+                    ctx.arc(h.rootX, h.rootY, 16, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Subtle highlight halo for unwanted hairs when Guide is on
+                if (showGuide && h.type !== 'main' && !isGrabbed) {
+                    ctx.fillStyle = h.type === 'ingrown'
+                        ? 'rgba(204, 102, 102, 0.45)'
+                        : 'rgba(255, 255, 255, 0.25)';
+                    ctx.beginPath();
+                    ctx.arc(h.rootX, h.rootY, h.type === 'ingrown' ? 6.5 : 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (h.type === 'ingrown') {
+                    ctx.fillStyle = 'rgba(204, 102, 102, 0.42)';
+                    ctx.beginPath();
+                    ctx.arc(h.rootX, h.rootY, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Follicle dot
+                ctx.fillStyle = 'rgba(85, 55, 45, 0.35)';
+                ctx.beginPath();
+                ctx.arc(h.rootX, h.rootY, 1.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                const rX = h.rootX + tx * 0.18;
+                const rY = h.rootY + ty * 0.18;
+                const tipX = isGrabbed ? pointer.x : h.rootX + Math.cos(h.angle) * h.length;
+                const tipY = isGrabbed ? pointer.y : h.rootY + Math.sin(h.angle) * h.length;
+
+                const midX = (rX + tipX) * 0.5 + (isGrabbed ? 0 : Math.sin(h.angle) * h.curve);
+                const midY = (rY + tipY) * 0.5 - (isGrabbed ? 0 : Math.cos(h.angle) * h.curve);
+
+                ctx.beginPath();
+                ctx.moveTo(rX, rY);
+                ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+                ctx.strokeStyle = h.color;
+                ctx.lineWidth = h.thickness;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                if (h.type === 'ingrown' && !isGrabbed) {
+                    ctx.beginPath();
+                    ctx.arc(rX + Math.cos(h.angle) * 5, rY + Math.sin(h.angle) * 5, 4.5, 0, Math.PI * 1.4);
+                    ctx.strokeStyle = h.color;
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawFallingHairs() {
+            for (let i = fallingHairs.length - 1; i >= 0; i--) {
+                const fh = fallingHairs[i];
+                fh.x += fh.vx;
+                fh.y += fh.vy;
+                fh.vy += 0.22;
+                fh.rot += fh.vrot;
+                fh.alpha -= 0.018;
+
+                if (fh.alpha <= 0) {
+                    fallingHairs.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.translate(fh.x, fh.y);
+                ctx.rotate(fh.rot);
+                ctx.globalAlpha = fh.alpha;
+                ctx.beginPath();
+                ctx.moveTo(-fh.len * 0.5, 0);
+                ctx.quadraticCurveTo(0, fh.curve * 0.5, fh.len * 0.5, 0);
+                ctx.strokeStyle = fh.color;
+                ctx.lineWidth = fh.thickness;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawTweezer() {
+            if (!pointer.visible || gameState !== 'playing') return;
+            const x = pointer.x;
+            const y = pointer.y;
+            const pinch = pointer.down ? 1 : 9;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(-Math.PI * 0.22);
+
+            ctx.save();
+            ctx.translate(6, 10);
+            ctx.fillStyle = 'rgba(85, 50, 45, 0.16)';
+            ctx.beginPath();
+            ctx.moveTo(0, -pinch * 0.5);
+            ctx.lineTo(135, -10);
+            ctx.lineTo(135, 10);
+            ctx.lineTo(0, pinch * 0.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            const metalGrad1 = ctx.createLinearGradient(0, -10, 0, 10);
+            metalGrad1.addColorStop(0, '#f3d5d8');
+            metalGrad1.addColorStop(0.5, '#d9a1a8');
+            metalGrad1.addColorStop(1, '#a86f76');
+
+            ctx.fillStyle = metalGrad1;
+            ctx.beginPath();
+            ctx.moveTo(0, -pinch * 0.5);
+            ctx.lineTo(35, -4 - pinch * 0.35);
+            ctx.lineTo(135, -9);
+            ctx.lineTo(135, -1);
+            ctx.lineTo(35, -1 - pinch * 0.2);
+            ctx.lineTo(0, -pinch * 0.5 + 1.8);
+            ctx.closePath();
+            ctx.fill();
+
+            const metalGrad2 = ctx.createLinearGradient(0, -10, 0, 10);
+            metalGrad2.addColorStop(0, '#e9c5c9');
+            metalGrad2.addColorStop(0.5, '#c78c93');
+            metalGrad2.addColorStop(1, '#945d64');
+
+            ctx.fillStyle = metalGrad2;
+            ctx.beginPath();
+            ctx.moveTo(0, pinch * 0.5);
+            ctx.lineTo(35, 4 + pinch * 0.35);
+            ctx.lineTo(135, 9);
+            ctx.lineTo(135, 1);
+            ctx.lineTo(35, 1 + pinch * 0.2);
+            ctx.lineTo(0, pinch * 0.5 - 1.8);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#b97e85';
+            ctx.beginPath();
+            ctx.roundRect(128, -9, 28, 18, 8);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function animate() {
+            drawSkinBackground();
+            drawGuideContour();
+            drawRednessMarks();
+            drawHairs();
+            drawFallingHairs();
+            drawTweezer();
+            requestAnimationFrame(animate);
+        }
+
+        /**
+         * Input Handlers (Mouse + Touch)
+         */
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function handleDown(e) {
+            if (gameState !== 'playing') return;
+            const pos = getPointerPos(e);
+            pointer.x = pos.x;
+            pointer.y = pos.y;
+            pointer.down = true;
+            pointer.visible = true;
+
+            const hit = findHairAt(pos.x, pos.y);
+            if (hit) {
+                grabbedHair = hit;
+                audio.playGrab();
+            }
+        }
+
+        function handleMove(e) {
+            const pos = getPointerPos(e);
+            pointer.x = pos.x;
+            pointer.y = pos.y;
+            pointer.visible = true;
+
+            if (gameState !== 'playing' || !grabbedHair || !pointer.down) return;
+
+            const dx = pointer.x - grabbedHair.rootX;
+            const dy = pointer.y - grabbedHair.rootY;
+            const dist = Math.hypot(dx, dy);
+
+            grabbedHair.tensionX = dx;
+            grabbedHair.tensionY = dy;
+
+            if (dist >= grabbedHair.pullThreshold) {
+                const h = grabbedHair;
+                h.plucked = true;
+                grabbedHair = null;
+
+                rednessMarks.push({
+                    x: h.rootX,
+                    y: h.rootY,
+                    r: h.type === 'ingrown' ? 18 : 13,
+                    alpha: h.type === 'main' ? 0.85 : 0.55
+                });
+
+                fallingHairs.push({
+                    x: pointer.x,
+                    y: pointer.y,
+                    vx: (dx / dist) * 2.5 + (Math.random() - 0.5) * 2,
+                    vy: -2.2 + (Math.random() - 0.5) * 1.5,
+                    rot: Math.atan2(dy, dx),
+                    vrot: (Math.random() - 0.5) * 0.2,
+                    len: h.length,
+                    curve: h.curve,
+                    thickness: h.thickness,
+                    color: h.color,
+                    alpha: 1
+                });
+
+                if (h.type === 'main') {
+                    mistakes++;
+                    audio.playPluck(true, 'main');
+                    triggerShake();
+                    showFloatingText(h.rootX, h.rootY - 10, 'Ana kaş!', '#c94a59');
+                } else {
+                    pluckedStray++;
+                    unwantedHairsRemaining = Math.max(0, unwantedHairsRemaining - 1);
+                    audio.playPluck(false, h.type);
+                    const msg = h.type === 'ingrown' ? 'Temiz! ✨' : h.type === 'peach' ? 'Pıt!' : 'Fıt!';
+                    showFloatingText(h.rootX, h.rootY - 10, msg, '#7a9e7e');
+                }
+
+                updateUI();
+                checkWin();
+            }
+        }
+
+        function handleUp() {
+            pointer.down = false;
+            if (grabbedHair) {
+                grabbedHair.tensionX = 0;
+                grabbedHair.tensionY = 0;
+                grabbedHair = null;
+            }
+        }
+
+        canvas.addEventListener('mousedown', handleDown);
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleUp);
+        canvas.addEventListener('mouseleave', () => { pointer.visible = false; });
+
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleDown(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, { passive: false });
+        window.addEventListener('touchend', handleUp);
+
+        /**
+         * UI Event Listeners
+         */
+        document.getElementById('startBtn').addEventListener('click', () => {
+            audio.init();
+            audio.playClick();
+            gameState = 'playing';
+            document.getElementById('startOverlay').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('hintBadge').style.opacity = '0';
+            }, 4000);
+        });
+
+        const openLevels = () => {
+            audio.playClick();
+            renderLevelsGrid();
+            document.getElementById('levelsOverlay').classList.remove('hidden');
+        };
+        document.getElementById('startLevelsBtn').addEventListener('click', openLevels);
+        document.getElementById('openLevelsBtn').addEventListener('click', openLevels);
+        document.getElementById('closeLevelsBtn').addEventListener('click', () => {
+            audio.playClick();
+            document.getElementById('levelsOverlay').classList.add('hidden');
+        });
+
+        document.getElementById('guideToggleBtn').addEventListener('click', (e) => {
+            audio.playClick();
+            showGuide = !showGuide;
+            e.currentTarget.classList.toggle('active', showGuide);
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+            audio.enabled = !audio.enabled;
+            e.currentTarget.classList.toggle('active', audio.enabled);
+            document.getElementById('soundIconOn').classList.toggle('hidden', !audio.enabled);
+            document.getElementById('soundIconOff').classList.toggle('hidden', audio.enabled);
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            audio.playClick();
+            buildLevel(activeLevel, gameState !== 'menu');
+        });
+
+        document.getElementById('retryLevelBtn').addEventListener('click', () => {
+            audio.playClick();
+            buildLevel(activeLevel, true);
+        });
+
+        document.getElementById('nextLevelBtn').addEventListener('click', () => {
+            audio.playClick();
+            if (activeLevel.isEndless) {
+                endlessRound++;
+                buildLevel(generateEndlessLevel(endlessRound), true);
+            } else if (currentLevelIdx < LEVELS.length - 1) {
+                currentLevelIdx++;
+                buildLevel(LEVELS[currentLevelIdx], true);
+            } else {
+                endlessRound = 1;
+                buildLevel(generateEndlessLevel(endlessRound), true);
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            resizeCanvas();
+            gameState = 'menu'; // Ensure start screen is cleanly shown
+            animate();
+        };
+    </script>
+</body>
+</html>
